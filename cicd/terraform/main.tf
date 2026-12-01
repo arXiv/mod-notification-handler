@@ -247,6 +247,9 @@ resource "google_cloud_scheduler_job" "jobs" {
 locals {
   new_subs_count = var.new_subs_topic == null ? 0 : 1
   new_subs_name  = "mod-notify-new-submission"
+
+  # The autohold release topic and its trigger need the service, so they follow new_subs_count too.
+  autohold_release_count = var.autohold_release_topic == null ? 0 : local.new_subs_count
 }
 
 data "google_project" "this" {
@@ -354,6 +357,46 @@ resource "google_eventarc_trigger" "new_subs" {
   transport {
     pubsub {
       topic = var.new_subs_topic
+    }
+  }
+
+  destination {
+    cloud_run_service {
+      service = google_cloud_run_v2_service.new_subs[0].name
+      region  = var.region
+      path    = "/"
+    }
+  }
+
+  service_account = google_service_account.job.email
+}
+
+# modapi publishes here when an auto-held submission is released. Unlike submit-info, this repo owns it.
+resource "google_pubsub_topic" "autohold_release" {
+  count = local.autohold_release_count
+
+  name    = var.autohold_release_topic
+  project = var.project_id
+  labels  = local.labels
+}
+
+# Same service and service account as the submit-info trigger, so no new invoker or receiver role is needed.
+resource "google_eventarc_trigger" "autohold_release" {
+  count = local.autohold_release_count
+
+  name     = "${local.new_subs_name}-autohold-release-trigger"
+  project  = var.project_id
+  location = var.region
+  labels   = local.labels
+
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.pubsub.topic.v1.messagePublished"
+  }
+
+  transport {
+    pubsub {
+      topic = google_pubsub_topic.autohold_release[0].id
     }
   }
 

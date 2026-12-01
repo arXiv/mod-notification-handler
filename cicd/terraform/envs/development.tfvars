@@ -28,6 +28,9 @@ cloudsql_instance = "arxiv-development:us-east4:arxiv-db-dev"
 # The submission-snapshot topic. Not owned by this repo
 new_subs_topic = "projects/arxiv-development/topics/submit-info"
 
+# Created by this repo. new_subs listens to it as well
+autohold_release_topic = "autohold-release-new-sub"
+
 # ---------------------------------------------------------------------------
 # Jobs
 # ---------------------------------------------------------------------------
