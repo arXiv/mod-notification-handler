@@ -60,6 +60,12 @@ variable "new_subs_topic" {
   default     = null
 }
 
+variable "autohold_release_topic" {
+  description = "Name of the topic this repo creates for modapi's autohold release messages, which the new_subs service also listens to. Null leaves the topic and its trigger uncreated. Needs new_subs_topic set too."
+  type        = string
+  default     = null
+}
+
 # ---------------------------------------------------------------------------
 # Jobs
 # ---------------------------------------------------------------------------

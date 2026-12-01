@@ -70,7 +70,8 @@ Dont run apply locally! there are workflows for that
 ## What Terraform owns, and what it doesn't
 
 **Owned:** service account, its four project IAM bindings, Pub/Sub topic and subscription, Cloud Run
-jobs, schedulers, responsibility for building an image.
+jobs, schedulers, responsibility for building an image. In development also the
+`autohold-release-new-sub` topic and the Eventarc trigger that sends it to new_subs.
 
 **Referenced:** the Cloud SQL instance and every Secret Manager secret. Terraform names
 a secret and mounts `:latest`; it never reads or writes a value, so no secret material reaches state.
