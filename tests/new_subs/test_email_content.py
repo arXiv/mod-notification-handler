@@ -53,10 +53,11 @@ def test_the_whole_text_body():
         "** Note: First submission from this submitter **\n"
         "** Warning: This submitter is flagged **\n"
         "\n"
-        "submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat\n"
-        f"  Review at: {CHECK}\n"
-        "  a great paper about papers\n"
-        "  Pippin Otter, Nami Cat\n"
+        f"Submission: submit/7853055 {CHECK}\n"
+        "Submitted at: 09-28 13:20 EDT by Nami Cat\n"
+        "\n"
+        "Title: a great paper about papers\n"
+        "Author(s): Pippin Otter, Nami Cat\n"
         "\n"
         "  Categories: gr-qc cs.CG\n"
         "  System proposed primary: physics.hist-ph\n"
@@ -75,10 +76,10 @@ def test_the_whole_html_body():
     assert render_submission(_sub()).html == (
         "<p><b>** Note: First submission from this submitter **</b></p>\n"
         "<p><b>** Warning: This submitter is flagged **</b></p>\n"
-        "<p>submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat<br>\n"
-        f'<a href="{CHECK}">Review in arXiv Check</a><br>\n'
-        "<b>a great paper about papers</b><br>\n"
-        "Pippin Otter, Nami Cat</p>\n"
+        f'<p><b>Submission:</b> submit/7853055 <a href="{CHECK}">{CHECK}</a><br>\n'
+        "<b>Submitted at:</b> 09-28 13:20 EDT by Nami Cat</p>\n"
+        "<p><b>Title:</b> a great paper about papers<br>\n"
+        "<b>Author(s):</b> Pippin Otter, Nami Cat</p>\n"
         "<p><b>Categories:</b> gr-qc cs.CG<br>\n"
         "<b>System proposed primary:</b> physics.hist-ph<br>\n"
         "<b>Status:</b> on hold</p>\n"
@@ -95,10 +96,11 @@ def test_the_whole_html_body():
 def test_the_whole_text_body_with_nothing_optional():
     """no warnings, no classifier proposal, no comments block and no abstract"""
     assert render_submission(_bare()).text == (
-        "submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat\n"
-        f"  Review at: {CHECK}\n"
-        "  a great paper about papers\n"
-        "  Pippin Otter, Nami Cat\n"
+        f"Submission: submit/7853055 {CHECK}\n"
+        "Submitted at: 09-28 13:20 EDT by Nami Cat\n"
+        "\n"
+        "Title: a great paper about papers\n"
+        "Author(s): Pippin Otter, Nami Cat\n"
         "\n"
         "  Categories: gr-qc cs.CG\n"
         "  Status: on hold\n"
@@ -107,10 +109,10 @@ def test_the_whole_text_body_with_nothing_optional():
 
 def test_the_whole_html_body_with_nothing_optional():
     assert render_submission(_bare()).html == (
-        "<p>submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat<br>\n"
-        f'<a href="{CHECK}">Review in arXiv Check</a><br>\n'
-        "<b>a great paper about papers</b><br>\n"
-        "Pippin Otter, Nami Cat</p>\n"
+        f'<p><b>Submission:</b> submit/7853055 <a href="{CHECK}">{CHECK}</a><br>\n'
+        "<b>Submitted at:</b> 09-28 13:20 EDT by Nami Cat</p>\n"
+        "<p><b>Title:</b> a great paper about papers<br>\n"
+        "<b>Author(s):</b> Pippin Otter, Nami Cat</p>\n"
         "<p><b>Categories:</b> gr-qc cs.CG<br>\n"
         "<b>Status:</b> on hold</p>\n"
     )
@@ -119,20 +121,21 @@ def test_the_whole_html_body_with_nothing_optional():
 # ── the header line ─────────────────────────────────────────────────────────
 
 def test_a_submission_with_no_submit_time_leaves_the_time_out():
-    first_line = render_submission(_bare(submit_time=None)).text.split("\n")[0]
-    assert first_line == "submit/7853055 by Nami Cat"
+    text, html = render_submission(_bare(submit_time=None))
+    assert "\nSubmitted by: Nami Cat\n" in text
+    assert "<b>Submitted by:</b> Nami Cat</p>" in html
 
 
 def test_a_submission_with_no_submitter_name_falls_back_to_the_id():
-    first_line = render_submission(_bare(submitter_name="")).text.split("\n")[0]
-    assert first_line == "submit/7853055 submitted at: 09-28 13:20 EDT by user 906580"
+    text = render_submission(_bare(submitter_name="")).text
+    assert "\nSubmitted at: 09-28 13:20 EDT by user 906580\n" in text
 
 
 # ── missing pieces get a stand-in ───────────────────────────────────────────
 
 def test_a_missing_title_and_authors_say_so():
     text = render_submission(_bare(title="", authors="")).text
-    assert "  (no title)\n  (no authors)\n" in text
+    assert "Title: (no title)\nAuthor(s): (no authors)\n" in text
 
 
 def test_a_submission_with_no_categories_says_no_primary():
@@ -151,7 +154,7 @@ def test_line_breaks_in_submitter_text_become_spaces():
     text, html = render_submission(sub)
     assert "  Comments: Accepted at NeurIPS 2026 12 pages, 4 figures\n" in text
     assert "  Journal ref: Phys. Rev. D 110 (2026) 012345\n" in text
-    assert "  a great paper\n  Pippin Otter, Nami Cat\n" in text
+    assert "Title: a great paper\nAuthor(s): Pippin Otter, Nami Cat\n" in text
     assert "<b>Comments:</b> Accepted at NeurIPS 2026 12 pages, 4 figures<br>\n" in html
     assert "<b>Journal ref:</b> Phys. Rev. D 110 (2026) 012345<br>\n" in html
 
@@ -164,9 +167,9 @@ def test_everything_the_submitter_typed_is_escaped_in_html():
         title="a <script> paper", authors="A & B", submitter_name='"quoted"',
         comments="<b>bold</b>", abstract="x > y",
     )).html
-    assert "<b>a &lt;script&gt; paper</b>" in html
-    assert "A &amp; B" in html
-    assert "by &quot;quoted&quot;" in html
+    assert "<b>Title:</b> a &lt;script&gt; paper" in html
+    assert "<b>Author(s):</b> A &amp; B" in html
+    assert "by &quot;quoted&quot;</p>" in html
     assert "<b>Comments:</b> &lt;b&gt;bold&lt;/b&gt;" in html
     assert "x &gt; y" in html
 
@@ -176,7 +179,7 @@ def test_everything_the_submitter_typed_is_escaped_in_html():
 def test_a_long_author_list_is_truncated():
     """MAX_AUTHORS is 7, shared with the digest"""
     authors = ", ".join(f"Author {n}" for n in range(1, 11))
-    assert "  Author 1, Author 2, Author 3, Author 4, Author 5, Author 6, Author 7, ...\n" \
+    assert "Author(s): Author 1, Author 2, Author 3, Author 4, Author 5, Author 6, Author 7, ...\n" \
         in render_submission(_bare(authors=authors)).text
 
 

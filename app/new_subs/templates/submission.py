@@ -2,8 +2,8 @@
 
     ** warnings, if any **
 
-    submit/submit_id submitted at: Submit_timestamp by Submitter_Name
-    Review at: check link
+    Submission: submit/submit_id check link
+    Submitted at: Submit_timestamp by Submitter_Name
     Title
     Authors (truncated)
     Categories
@@ -41,14 +41,16 @@ def format_warnings(sub: NewSubmission) -> Rendered:
 
 
 def format_header(sub: NewSubmission) -> Rendered:
-    """submit id, when it arrived, and who sent it. the time is left out when there isn't one"""
+    """when it arrived and who sent it. the time is left out when there isn't one"""
     submitter = sub.submitter_name or f"user {sub.submitter_id}"
 
-    parts = [f"submit/{sub.submission_id}"]
     if sub.submit_time:
-        parts.append(f"submitted at: {fmt_time(sub.submit_time)}")
-    lead = " ".join(parts)
-    return Rendered(f"{lead} by {submitter}", f"{lead} by {html.escape(submitter)}")
+        when = fmt_time(sub.submit_time)
+        return Rendered(
+            f"Submitted at: {when} by {submitter}",
+            f"<b>Submitted at:</b> {when} by {html.escape(submitter)}",
+        )
+    return Rendered(f"Submitted by: {submitter}", f"<b>Submitted by:</b> {html.escape(submitter)}")
 
 
 def _line(label: str, value: Optional[str]) -> Rendered:
@@ -94,20 +96,21 @@ def render_submission(sub: NewSubmission) -> Rendered:
     # fill in templates
     text = (
         f"{warn_text}"
+        f"Submission: submit/{sub.submission_id} {check_url}\n"
         f"{header_text}\n"
-        f"  Review at: {check_url}\n"
-        f"  {title}\n"
-        f"  {authors}\n"
+        f"\n"
+        f"Title: {title}\n"
+        f"Author(s): {authors}\n"
         f"{system_text}"
         f"{details_text}"
     )
 
     html_out = (
         f"{warn_html}"
-        f"<p>{header_html}<br>\n"
-        f"<a href=\"{check_url}\">Review in arXiv Check</a><br>\n"
-        f"<b>{html.escape(title)}</b><br>\n"
-        f"{html.escape(authors)}</p>\n"
+        f"<p><b>Submission:</b> submit/{sub.submission_id} <a href=\"{check_url}\">{check_url}</a><br>\n"
+        f"{header_html}</p>\n"
+        f"<p><b>Title:</b> {html.escape(title)}<br>\n"
+        f"<b>Author(s):</b> {html.escape(authors)}</p>\n"
         f"{system_html}"
         f"{details_html}"
     )
