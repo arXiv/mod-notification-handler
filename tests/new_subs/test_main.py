@@ -89,10 +89,11 @@ def test_a_full_message_becomes_the_whole_email():
     assert text == (
         "** Note: First submission from this submitter **\n"
         "\n"
-        "submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat\n"
-        "  Review at: https://check.arxiv.org/submit/7853055\n"
-        "  Scaling Laws for Sparse Attention in Small Transformers\n"
-        "  Pippin Otter, Nami Cat\n"
+        "Submission: submit/7853055 https://check.arxiv.org/submit/7853055\n"
+        "Submitted at: 09-28 13:20 EDT by Nami Cat\n"
+        "\n"
+        "Title: Scaling Laws for Sparse Attention in Small Transformers\n"
+        "Author(s): Pippin Otter, Nami Cat\n"
         "\n"
         "  Categories: cs.LG cs.AI stat.ML\n"
         "  System proposed primary: cs.CL\n"
@@ -116,10 +117,10 @@ def test_a_full_message_becomes_the_whole_email():
     )
     assert html == (
         "<p><b>** Note: First submission from this submitter **</b></p>\n"
-        "<p>submit/7853055 submitted at: 09-28 13:20 EDT by Nami Cat<br>\n"
-        '<a href="https://check.arxiv.org/submit/7853055">Review in arXiv Check</a><br>\n'
-        "<b>Scaling Laws for Sparse Attention in Small Transformers</b><br>\n"
-        "Pippin Otter, Nami Cat</p>\n"
+        '<p><b>Submission:</b> submit/7853055 <a href="https://check.arxiv.org/submit/7853055">https://check.arxiv.org/submit/7853055</a><br>\n'
+        "<b>Submitted at:</b> 09-28 13:20 EDT by Nami Cat</p>\n"
+        "<p><b>Title:</b> Scaling Laws for Sparse Attention in Small Transformers<br>\n"
+        "<b>Author(s):</b> Pippin Otter, Nami Cat</p>\n"
         "<p><b>Categories:</b> cs.LG cs.AI stat.ML<br>\n"
         "<b>System proposed primary:</b> cs.CL<br>\n"
         "<b>Status:</b> submitted</p>\n"
