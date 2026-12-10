@@ -28,6 +28,12 @@ variable "redirect_emails" {
   type        = bool
 }
 
+variable "new_subs_env_vars" {
+  description = "Overrides merged over the shared env vars for the new_subs service only. A key here wins."
+  type        = map(string)
+  default     = {}
+}
+
 variable "redirect_recipient_secret" {
   description = "Secret Manager secret holding the address redirected mail goes to. Null in any environment that should not have one — the variable is then omitted from the job entirely rather than set empty."
   type        = string
@@ -49,7 +55,13 @@ variable "cloudsql_instance" {
 }
 
 variable "new_subs_topic" {
-  description = "Existing topic the new_subs service listens to, as projects/<project>/topics/<name>. Null leaves the service and its trigger uncreated."
+  description = "Existing topic the new_subs service listens to, as projects/<project>/topics/<name>. Null leaves its trigger uncreated. The service is still created if autohold_release_topic is set."
+  type        = string
+  default     = null
+}
+
+variable "autohold_release_topic" {
+  description = "Name of the topic this repo creates for modapi's autohold release messages, which the new_subs service also listens to. Null leaves the topic and its trigger uncreated. Setting it creates the new_subs service even when new_subs_topic is null."
   type        = string
   default     = null
 }

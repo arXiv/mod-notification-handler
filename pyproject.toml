@@ -8,7 +8,7 @@ package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.11"
-arxiv-base = {git = "https://github.com/arXiv/arxiv-base.git", rev = "2d29bd72e496ebe2c18ee9879ebeda43c3abd875"}
+arxiv-base = {git = "https://github.com/arXiv/arxiv-base.git", rev = "41790b97d455b163429bf4087d294f467fc517ca"}
 google-cloud-pubsub = "*"
 requests = "*"
 functions-framework = "^3.10.2"
@@ -16,11 +16,20 @@ functions-framework = "^3.10.2"
 [tool.poetry.group.dev.dependencies]
 pytest = "*"
 coverage = "*"
+mypy = "^2.4.0"
 
 [tool.coverage.run]
 # Measure the app only. Without this, coverage also counts tests/, which are ~100% by
 # construction and inflate the total — 93% reported vs 86% actually covered.
 source = ["app"]
+
+[tool.mypy]
+explicit_package_bases = true
+files = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["google.cloud", "google.cloud.*"]
+ignore_missing_imports = true
 
 [build-system]
 requires = ["poetry-core"]

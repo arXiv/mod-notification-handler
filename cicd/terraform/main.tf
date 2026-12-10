@@ -242,11 +242,14 @@ resource "google_cloud_scheduler_job" "jobs" {
 # Pub/Sub delivers one message per new submission, so this one is pushed to rather than
 # woken on a schedule.
 
-# Created only where var.new_subs_topic is set, so production stays unprovisioned.
+# The service exists where either var.new_subs_topic or var.autohold_release_topic is set.
+# Each topic's trigger follows its own variable, so an environment can listen to just one.
 
 locals {
-  new_subs_count = var.new_subs_topic == null ? 0 : 1
-  new_subs_name  = "mod-notify-new-submission"
+  new_subs_count         = max(local.submit_info_count, local.autohold_release_count)
+  new_subs_name          = "mod-notify-new-submission"
+  submit_info_count      = var.new_subs_topic == null ? 0 : 1
+  autohold_release_count = var.autohold_release_topic == null ? 0 : 1
 }
 
 data "google_project" "this" {
@@ -296,10 +299,10 @@ resource "google_cloud_run_v2_service" "new_subs" {
       # PYTHONPATH is required, not decoration: --source loads main.py by path and does
       # not put the working directory on sys.path, so `import app.shared...` fails without it.
       #
-      # SEND_EMAILS is forced off in every environment, overriding var.send_emails, and only
-      # this job. Nothing here is ready to mail moderators. Delete that key to go live.
+      # var.new_subs_env_vars overrides the shared values for this service only, as a job's
+      # env_vars does for that job.
       dynamic "env" {
-        for_each = merge(local.shared_env_vars, { PYTHONPATH = "/app", SEND_EMAILS = "False" })
+        for_each = merge(local.shared_env_vars, { PYTHONPATH = "/app" }, var.new_subs_env_vars)
         content {
           name  = env.key
           value = env.value
@@ -339,7 +342,7 @@ resource "google_cloud_run_v2_service" "new_subs" {
 
 # Eventarc creates and owns the subscription on the topic, and deletes it with the trigger.
 resource "google_eventarc_trigger" "new_subs" {
-  count = local.new_subs_count
+  count = local.submit_info_count
 
   name     = "${local.new_subs_name}-trigger"
   project  = var.project_id
@@ -354,6 +357,46 @@ resource "google_eventarc_trigger" "new_subs" {
   transport {
     pubsub {
       topic = var.new_subs_topic
+    }
+  }
+
+  destination {
+    cloud_run_service {
+      service = google_cloud_run_v2_service.new_subs[0].name
+      region  = var.region
+      path    = "/"
+    }
+  }
+
+  service_account = google_service_account.job.email
+}
+
+# modapi publishes here when an auto-held submission is released. Unlike submit-info, this repo owns it.
+resource "google_pubsub_topic" "autohold_release" {
+  count = local.autohold_release_count
+
+  name    = var.autohold_release_topic
+  project = var.project_id
+  labels  = local.labels
+}
+
+# Same service and service account as the submit-info trigger, so no new invoker or receiver role is needed.
+resource "google_eventarc_trigger" "autohold_release" {
+  count = local.autohold_release_count
+
+  name     = "${local.new_subs_name}-autohold-release-trigger"
+  project  = var.project_id
+  location = var.region
+  labels   = local.labels
+
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.pubsub.topic.v1.messagePublished"
+  }
+
+  transport {
+    pubsub {
+      topic = google_pubsub_topic.autohold_release[0].id
     }
   }
 
