@@ -242,14 +242,14 @@ resource "google_cloud_scheduler_job" "jobs" {
 # Pub/Sub delivers one message per new submission, so this one is pushed to rather than
 # woken on a schedule.
 
-# Created only where var.new_subs_topic is set, so production stays unprovisioned.
+# The service exists where either var.new_subs_topic or var.autohold_release_topic is set.
+# Each topic's trigger follows its own variable, so an environment can listen to just one.
 
 locals {
-  new_subs_count = var.new_subs_topic == null ? 0 : 1
-  new_subs_name  = "mod-notify-new-submission"
-
-  # The autohold release topic and its trigger need the service, so they follow new_subs_count too.
-  autohold_release_count = var.autohold_release_topic == null ? 0 : local.new_subs_count
+  new_subs_count         = max(local.submit_info_count, local.autohold_release_count)
+  new_subs_name          = "mod-notify-new-submission"
+  submit_info_count      = var.new_subs_topic == null ? 0 : 1
+  autohold_release_count = var.autohold_release_topic == null ? 0 : 1
 }
 
 data "google_project" "this" {
@@ -342,7 +342,7 @@ resource "google_cloud_run_v2_service" "new_subs" {
 
 # Eventarc creates and owns the subscription on the topic, and deletes it with the trigger.
 resource "google_eventarc_trigger" "new_subs" {
-  count = local.new_subs_count
+  count = local.submit_info_count
 
   name     = "${local.new_subs_name}-trigger"
   project  = var.project_id
