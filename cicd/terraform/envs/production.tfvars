@@ -28,16 +28,19 @@ redirect_recipient_secret = "test-email-group-address"
 db_secret_name    = "rep14-readonly-uri"
 cloudsql_instance = "arxiv-production:us-central1:arxiv-production-rep14"
 
-# new_subs_topic is deliberately unset: the service runs in development only 
-#
-# To build new_subs in production, uncomment this whole block. It sends nothing real:
-# sending is off and redirect is on, until both are changed here on purpose.
-#
-# new_subs_topic = "projects/arxiv-production/topics/submit-info"
-# new_subs_env_vars = {
-#   SEND_EMAILS     = "False"
-#   REDIRECT_EMAILS = "True"
-# }
+# new_subs runs in test mode in production, for the new_subs service only. The jobs keep
+# the shared values above. Sending is off, and redirect stays on for when it is turned on.
+# Going live later: set SEND_EMAILS = "True" (real mail only once REDIRECT_EMAILS is "False" too).
+new_subs_env_vars = {
+  SEND_EMAILS     = "False"
+  REDIRECT_EMAILS = "True"
+}
+
+# Created by this repo. new_subs listens to it. modapi publishes to it.
+autohold_release_topic = "autohold-release-new-sub"
+
+# new_subs_topic is deliberately unset: production does not listen to submit-info yet.
+# To add it: new_subs_topic = "projects/arxiv-production/topics/submit-info"
 
 # ---------------------------------------------------------------------------
 # Jobs

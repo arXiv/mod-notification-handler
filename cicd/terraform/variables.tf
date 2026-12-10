@@ -55,13 +55,13 @@ variable "cloudsql_instance" {
 }
 
 variable "new_subs_topic" {
-  description = "Existing topic the new_subs service listens to, as projects/<project>/topics/<name>. Null leaves the service and its trigger uncreated."
+  description = "Existing topic the new_subs service listens to, as projects/<project>/topics/<name>. Null leaves its trigger uncreated. The service is still created if autohold_release_topic is set."
   type        = string
   default     = null
 }
 
 variable "autohold_release_topic" {
-  description = "Name of the topic this repo creates for modapi's autohold release messages, which the new_subs service also listens to. Null leaves the topic and its trigger uncreated. Needs new_subs_topic set too."
+  description = "Name of the topic this repo creates for modapi's autohold release messages, which the new_subs service also listens to. Null leaves the topic and its trigger uncreated. Setting it creates the new_subs service even when new_subs_topic is null."
   type        = string
   default     = null
 }
